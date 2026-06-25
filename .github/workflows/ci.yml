@@ -1,0 +1,29 @@
+name: CI
+
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install Pillow numpy
+      - name: Smoke test — forward pass
+        run: |
+          python - <<'EOF'
+          import torch
+          from nca import NCA
+          model = NCA(n_channels=16, hidden=128)
+          x = torch.zeros(2, 16, 40, 40)
+          x[:, 3:, 20, 20] = 1.0
+          model.train()
+          for _ in range(10):
+              x = model(x)
+          assert x.shape == (2, 16, 40, 40), "shape mismatch"
+          assert not torch.isnan(x).any(), "NaN in output"
+          print("OK — forward pass passed")
+          EOF
